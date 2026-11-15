@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+
+# Never publish the Kaggle data or demo photos (competition rules)
+frontend/demo/
+data/
+*.csv
+
+# Downloaded bundles and editor/OS files
+*.zip
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/

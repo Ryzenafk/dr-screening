@@ -1,0 +1,15 @@
+
+
+
+
+
+
+# Install torch and torchvision separately first (see README steps):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+fastapi
+uvicorn[standard]
+python-multipart
+pillow
+numpy
+opencv-python-headless
+grad-cam

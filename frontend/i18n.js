@@ -198,7 +198,14 @@ window.I18N = {
   "v_low": "Low",
   "v_dark": "Too dark",
   "v_bright": "Too bright",
-  "en_only": "This page is available in English only."
+  "en_only": "This page is available in English only.",
+  "not_fundus": "This does not look like a colour retina photo, so no result is given. Please take a clear photo of the retina and try again.",
+  "too_small": "This photo is too small. Please upload a larger, clearer retina photo.",
+  "err_auth": "Your login has expired. Please log in again.",
+  "err_rate": "Too many requests. Please wait a minute and try again.",
+  "unc_head": "Uncertain result",
+  "unc_adv": "The tool is not confident about this photo. Please have a doctor review it, or take a clearer photo and try again.",
+  "unc_note": "The two models did not agree, or the result was not clear. Treat this result with extra caution."
  },
  "hi": {
   "logout": "लॉग आउट",
@@ -398,7 +405,14 @@ window.I18N = {
   "v_low": "कम",
   "v_dark": "बहुत अंधेरी",
   "v_bright": "बहुत चमकीली",
-  "en_only": "यह पृष्ठ अभी सिर्फ़ अंग्रेज़ी में उपलब्ध है।"
+  "en_only": "यह पृष्ठ अभी सिर्फ़ अंग्रेज़ी में उपलब्ध है।",
+  "not_fundus": "यह रेटिना की रंगीन तस्वीर जैसी नहीं लगती, इसलिए कोई नतीजा नहीं दिया गया। कृपया रेटिना की साफ़ तस्वीर लेकर फिर कोशिश करें।",
+  "too_small": "यह तस्वीर बहुत छोटी है। कृपया बड़ी और साफ़ रेटिना तस्वीर अपलोड करें।",
+  "err_auth": "आपका लॉगिन खत्म हो गया है। कृपया फिर से लॉग इन करें।",
+  "err_rate": "बहुत ज़्यादा अनुरोध हुए। कृपया एक मिनट रुककर फिर कोशिश करें।",
+  "unc_head": "अनिश्चित नतीजा",
+  "unc_adv": "टूल को इस तस्वीर पर भरोसा नहीं है। कृपया किसी डॉक्टर से इसकी जाँच कराएँ, या ज़्यादा साफ़ तस्वीर लेकर फिर कोशिश करें।",
+  "unc_note": "दोनों मॉडल एकमत नहीं थे, या नतीजा साफ़ नहीं था। इस नतीजे को अतिरिक्त सावधानी से देखें।"
  },
  "mr": {
   "logout": "लॉग आउट",
@@ -598,6 +612,13 @@ window.I18N = {
   "v_low": "कमी",
   "v_dark": "खूप अंधारा",
   "v_bright": "खूप उजळ",
-  "en_only": "हे पृष्ठ सध्या फक्त इंग्रजीत उपलब्ध आहे."
+  "en_only": "हे पृष्ठ सध्या फक्त इंग्रजीत उपलब्ध आहे.",
+  "not_fundus": "हा रेटिनाचा रंगीत फोटो वाटत नाही, म्हणून निकाल दिलेला नाही. कृपया रेटिनाचा स्पष्ट फोटो घेऊन पुन्हा प्रयत्न करा.",
+  "too_small": "हा फोटो खूप लहान आहे. कृपया मोठा आणि स्पष्ट रेटिना फोटो अपलोड करा.",
+  "err_auth": "तुमचे लॉगिन संपले आहे. कृपया पुन्हा लॉग इन करा.",
+  "err_rate": "खूप जास्त विनंत्या झाल्या. कृपया एक मिनिट थांबून पुन्हा प्रयत्न करा.",
+  "unc_head": "अनिश्चित निकाल",
+  "unc_adv": "साधनाला या फोटोबद्दल खात्री नाही. कृपया डॉक्टरांकडून तपासून घ्या, किंवा अधिक स्पष्ट फोटो घेऊन पुन्हा प्रयत्न करा.",
+  "unc_note": "दोन्ही मॉडेल्सचे एकमत झाले नाही, किंवा निकाल स्पष्ट नव्हता. या निकालाकडे अतिरिक्त काळजीने पाहा."
  }
 };

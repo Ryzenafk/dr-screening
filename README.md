@@ -15,6 +15,7 @@ Team: _add your team name here_
 - Shows a **Grad-CAM heatmap** (indicative only).
 - Health workers can **log in, save results and see their own history** (accounts and records use Supabase).
 - The web app is available in **English, Hindi and Marathi** and follows a plain, institutional design (information pages are English only for now).
+- Rejects photos that are clearly not colour retina photos, and marks a result **uncertain** (asking for a doctor review) when the two models disagree or are not confident.
 - Photos are analysed in memory and **are not stored**.
 
 ## How it works
@@ -39,6 +40,8 @@ Measured on photos held out from training (validation and test splits of **APTOS
 | Referable-DR specificity | about 87% (about 13 in 100 other photos flagged unnecessarily) |
 | Five-class grading, quadratic weighted kappa | about 0.89 |
 
+See `docs/MODEL_CARD.md` for intervals, risks and the validation plan.
+
 **Limits.** One public dataset only, with a single data split. The referral threshold and the best training epoch were chosen on the same held-out photos, so real-world performance is likely to be lower. Mild and Proliferative grades are the weakest. Not tested on other cameras, hospitals or patient groups. The heatmap sometimes highlights the edge of the image rather than a lesion.
 
 ## Project structure
@@ -47,12 +50,17 @@ Measured on photos held out from training (validation and test splits of **APTOS
 backend/            FastAPI server and model code
   main.py           /health and /predict endpoints
   inference.py      preprocessing, two-model ensemble, Grad-CAM
+  quality.py        "not a retina photo" check and uncertainty rules
+  security.py       Supabase login check and rate limiter
   models/           model_weighted.pt and model_320.pt
 frontend/           static site (no build step)
   site.js, site.css, i18n.js, config.js
   home*.html, results*.html, history*.html, login*.html, about/how/privacy/disclaimer.html
   make_demo.py      builds the demo/ photo folder from held-out test images
 notebooks/          Colab notebook used to train and evaluate the models
+tools/              evaluate_external.py: metrics with confidence intervals on another dataset
+tests/              automated tests for the backend and the metric helpers
+docs/               MODEL_CARD.md and EXTERNAL_VALIDATION.md
 supabase_setup.sql  creates the screenings table and row-level security rules
 ```
 
@@ -78,6 +86,31 @@ Requirements: Python 3.10 to 3.12, and a Supabase project (free).
    ```
    Open http://127.0.0.1:5173/login.html, create an account (or log in), and run a screening.
 4. **Demo photos (optional).** `frontend/make_demo.py` picks one held-out photo per grade from `test_ids.csv` and writes `frontend/demo/`. Demo photos are not committed to this repository.
+
+## Security and settings
+
+`/predict` can require a Supabase login and is rate limited. All settings are environment variables:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Turn on login checking (the publishable key is enough) | off for local development |
+| `REQUIRE_AUTH=1` | Refuse to start if login checking cannot be enabled | off |
+| `ALLOWED_ORIGINS` | Comma-separated website addresses allowed to call the API | localhost only |
+| `RATE_LIMIT`, `RATE_WINDOW` | Requests per user per window (seconds) | 20 per 60 |
+| `TRUST_PROXY=1` | Read the client address from `X-Forwarded-For` (only behind a trusted proxy) | off |
+| `PHOTO_CHECK=off` | Switch off the "not a retina photo" rejection | on |
+| `REFERABLE_THRESHOLD`, `MODEL_DISAGREEMENT_MAX`, `MIN_TOP_PROBABILITY` | Decision thresholds | 0.10, 0.5, 0.45 |
+
+When deploying, set `REQUIRE_AUTH=1`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `ALLOWED_ORIGINS`.
+
+## Tests
+
+```
+pip install -r backend/requirements-dev.txt
+python -m pytest
+```
+
+The API tests use a fake model, so they run without PyTorch. The photo-check rules were only tested on synthetic images; calibrate them on real photos with `tools/evaluate_external.py` (see `docs/EXTERNAL_VALIDATION.md`).
 
 ## Training
 

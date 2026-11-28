@@ -11,7 +11,9 @@
   const L = I18N[LANG], SUF = LANG === 'en' ? '' : '_' + LANG;
   if (!IS_STATIC) { try { localStorage.setItem('dr_lang', LANG); } catch (e) { /* ignore */ } }
   const LOC = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' }[LANG];
-  const API_URL = 'http://127.0.0.1:8000';
+  // API address: DR_API_URL from config.js if set; on localhost the local server; anywhere else the same address as the site.
+  const ON_LOCALHOST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const API_URL = (window.DR_API_URL || (ON_LOCALHOST ? 'http://127.0.0.1:8000' : location.origin)).replace(/\/$/, '');
   const MAX_BYTES = 10 * 1024 * 1024;
   const url = (b) => (STATIC.indexOf(b) >= 0 ? b : b + SUF) + '.html';
 
@@ -238,8 +240,10 @@
       drop.addEventListener('drop', (e) => pick(e.dataTransfer.files[0]));
       clear.addEventListener('click', () => { file = null; fileIn.value = ''; prev.style.display = 'none'; meta.textContent = ''; check.textContent = ''; showErr(''); refresh(); });
 
-      go.addEventListener('click', () => {
+      go.addEventListener('click', async () => {
         if (!file) return;
+        let token = '';
+        try { const sess = await sb.auth.getSession(); token = (sess && sess.data && sess.data.session && sess.data.session.access_token) || ''; } catch (e) { /* the server will answer 401 */ }
         showErr(''); go.disabled = true; prog.style.display = 'block'; pbar.style.width = '0%';
         const t0 = performance.now(); let up = 0;
         const tick = setInterval(() => {
@@ -247,12 +251,17 @@
         }, 100);
         const form = new FormData(); form.append('file', file);
         const x = new XMLHttpRequest(); x.open('POST', API_URL + '/predict');
+        if (token) x.setRequestHeader('Authorization', 'Bearer ' + token);
         x.upload.onprogress = (e) => { if (e.lengthComputable) { up = Math.round(e.loaded / e.total * 100); pbar.style.width = up + '%'; } };
         const finish = () => { clearInterval(tick); prog.style.display = 'none'; refresh(); };
         x.onerror = () => { finish(); showErr(L.offline); };
         x.onload = () => {
           let d = {}; try { d = JSON.parse(x.responseText); } catch (e) { /* not JSON */ }
-          if (x.status < 200 || x.status >= 300) { finish(); return showErr(L.errs[String(x.status)] || (typeof d.detail === 'string' ? d.detail : L.generic)); }
+          if (x.status < 200 || x.status >= 300) {
+            const code = typeof d.detail === 'string' ? d.detail : '';
+            const byCode = { not_fundus: L.not_fundus, too_small: L.too_small, unauthorized: L.err_auth, rate_limited: L.err_rate };
+            finish(); return showErr(byCode[code] || L.errs[String(x.status)] || code || L.generic);
+          }
           thumb(file).then((image) => {
             clearInterval(tick);
             sessionStorage.setItem('dr_result', JSON.stringify({ data: d, image, eye, time: Date.now(), consent: consent.checked, patient: { id: pid.value.trim(), name: pname.value.trim(), age: page.value } }));
@@ -317,7 +326,7 @@
       const d = rec.data, p = rec.patient || {}, bad = !!d.referable, th = Math.round(d.threshold * 100);
       const gname = L.grades[d.grade_name] || d.grade_name, pct = (d.referable_probability * 100).toFixed(1);
       const leftEye = String(rec.eye || '').toLowerCase().indexOf('left') === 0, when = new Date(rec.time).toLocaleString(LOC);
-      const advice = bad ? (d.grade >= 3 ? L.adv_urgent : L.adv_ref) : L.adv_none;
+      const advice = bad ? (d.grade >= 3 ? L.adv_urgent : L.adv_ref) : L.adv_none, unc = !!d.uncertain;
       const fig = (src, cap) => h('figure', {}, [h('img', { src, alt: cap, onclick: () => openLb(src) }), h('figcaption', {}, [cap])]);
       const names = Object.keys(d.probabilities);
       const trs = names.map((n, i) => {
@@ -336,11 +345,12 @@
       if (sessionStorage.getItem('dr_saved') === String(rec.time)) markSaved();
       const bCopy = h('button', { class: 'btn alt', type: 'button', onclick: () => {
         const txt = [L.sum_title, (p.name || L.unnamed) + (p.id ? ' (' + L.id + ' ' + p.id + ')' : ''), [p.age ? p.age + ' ' + L.yrs : null, leftEye ? L.os : L.od, when].filter(Boolean).join(' • '),
-          bad ? L.ref_yes : L.ref_no, L.grade_l + ': ' + gname, L.rp_l + ': ' + pct + '% (' + th + '%)', L.disc].join('\n');
+          bad ? L.ref_yes : L.ref_no, unc ? L.unc_head : '', L.grade_l + ': ' + gname, L.rp_l + ': ' + pct + '% (' + th + '%)', L.disc].filter(Boolean).join('\n');
         (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { msg.textContent = L.copied; }, () => { msg.textContent = '—'; });
       } }, [L.b_copy]);
       m.append(h('div', { class: 'printonly' }, [L.print_h]), h('h1', {}, [L.r_title]),
-        h('div', { class: 'alert ' + (bad ? 'bad' : 'ok'), role: 'status' }, [h('h2', {}, [bad ? L.ref_yes : L.ref_no]), h('p', {}, [advice])]),
+        h('div', { class: 'alert ' + (bad ? 'bad' : unc ? '' : 'ok'), role: 'status' }, [h('h2', {}, [bad ? L.ref_yes : unc ? L.unc_head : L.ref_no]), h('p', {}, [!bad && unc ? L.unc_adv : advice])]),
+        bad && unc ? h('div', { class: 'alert' }, [h('b', {}, [L.unc_head + '. ']), L.unc_note]) : null,
         sec(L.r_patient, [h('div', { class: 'tbl-wrap' }, h('table', { class: 'kv' }, [row(L.lbl_name, p.name || L.unnamed), row(L.lbl_id, p.id || '—'), row(L.lbl_age, p.age ? p.age + ' ' + L.yrs : '—'),
           row(L.lbl_eye, leftEye ? L.os : L.od), row(L.r_when, when), row(L.r_by, user.email || '—')]))]),
         sec(L.r_images, [h('div', { class: 'imgs' }, [fig(rec.image || d.heatmap, L.photo + ' — ' + L.enlarge), fig(d.heatmap, L.heat + '. ' + L.heat_cap)])]),
@@ -416,7 +426,7 @@
     privacy: ['Privacy and data', 'Privacy & data', [
       ['p', 'This page explains what the prototype stores and who can see it. It describes the demonstration version of the tool.', 'lead'],
       ['h2', 'What is stored'], ['ul', ['Your account: email address and password. Passwords are handled by Supabase and are stored in hashed form.', 'For each screening you choose to save: optional patient ID, name and age; which eye; the severity grade and probabilities; whether the consent box was ticked; the time; and the ID of your account.']],
-      ['h2', 'What is not stored'], ['p', 'The retina photo and the heatmap are processed in the server’s memory to produce the result and are not saved. Nothing is stored unless you press “Save to record”.'],
+      ['h2', 'What is not stored'], ['p', 'The retina photo is sent over an encrypted (HTTPS) connection to the screening server, which runs on Hugging Face Spaces when the site is live. The photo and the heatmap are processed in the server’s memory to produce the result and are not saved by DrishtiScreen. Hosting providers may keep ordinary technical logs. Nothing is stored in the record database unless you press “Save to record”.'],
       ['h2', 'Where it is kept'], ['p', 'Saved results are kept in a Supabase database project in the South Asia (Mumbai) region.'],
       ['h2', 'Who can see it'], ['p', 'Other logged-in users cannot see your records: database rules (row-level security) limit each account to its own rows. People who administer the Supabase project can technically access the database.'],
       ['h2', 'Keeping and removing records'], ['p', 'There is no delete button in the app, because medical records should not be removed casually. To correct or remove data, contact the project team.'],

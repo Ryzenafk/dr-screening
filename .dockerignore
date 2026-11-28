@@ -1,0 +1,12 @@
+.venv/
+.git/
+**/__pycache__/
+*.pyc
+*.zip
+docs/
+tests/
+tools/
+notebooks/
+deploy/
+frontend/demo/
+*.csv

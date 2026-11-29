@@ -2,10 +2,10 @@
 (function () {
   'use strict';
   const PAGE = document.body.dataset.page;
-  const STATIC = ['about', 'how', 'privacy', 'disclaimer'];   // information pages exist in English only
+  const STATIC = ['about', 'how', 'privacy', 'disclaimer'];   // information pages: one file each, text comes from DOCS (English) or L.docs (Hindi, Marathi)
   const IS_STATIC = STATIC.indexOf(PAGE) >= 0;
   let stored = 'en'; try { stored = localStorage.getItem('dr_lang') || 'en'; } catch (e) { /* storage blocked */ }
-  // Translated pages use their own language. English-only pages keep the language the visitor chose last.
+  // Pages with their own _hi/_mr file use that language. Information pages keep the language the visitor chose last.
   const want = IS_STATIC ? stored : document.documentElement.lang;
   const LANG = I18N[want] ? want : 'en';
   const L = I18N[LANG], SUF = LANG === 'en' ? '' : '_' + LANG;
@@ -81,6 +81,7 @@
   function openLb(src) { const lb = document.getElementById('lb'); lb.firstChild.src = src; lb.style.display = 'flex'; }
   function chrome(crumbs, title) {
     document.title = title + ' – DrishtiScreen';
+    document.documentElement.lang = LANG;
     const body = document.body; body.textContent = ''; body.id = 'top';
     const langs = h('span', { class: 'langs' }, [['', 'EN', 'en'], ['_hi', 'हिन्दी', 'hi'], ['_mr', 'मराठी', 'mr']].map((l) => {
       const remember = () => { try { localStorage.setItem('dr_lang', l[2]); } catch (e) { /* ignore */ } };
@@ -93,13 +94,12 @@
       h('a', { class: 'brand', href: url('home') }, [logo(), h('div', {}, [h('b', {}, ['DrishtiScreen']), h('span', {}, [L.tagline])])]),
       h('div', { class: 'acct', id: 'acct' })]));
     const items = [['home', L.nav_new, ['home', 'results']], ['history', L.nav_hist, ['history']], ['how', L.nav_how, ['how']], ['about', L.nav_about, ['about']], ['privacy', L.nav_priv, ['privacy']]];
-    const nav = h('nav', { class: 'nav', 'aria-label': 'Main' }, h('ul', {}, items.map((it) =>
+    const nav = h('nav', { class: 'nav', 'aria-label': L.nav_aria || 'Main' }, h('ul', {}, items.map((it) =>
       h('li', {}, h('a', { href: url(it[0]), 'aria-current': it[2].indexOf(PAGE) >= 0 ? 'page' : false }, [it[1]])))));
     const trail = [[L.crumb_home, url('home')]].concat(crumbs);
-    const cr = h('nav', { class: 'crumbs wrap', 'aria-label': 'Breadcrumb' }, [L.crumb_you + ' '].concat(trail.map((c, i) => [i ? ' → ' : '', c[1] ? h('a', { href: c[1] }, [c[0]]) : c[0]])));
+    const cr = h('nav', { class: 'crumbs wrap', 'aria-label': L.crumb_aria || 'Breadcrumb' }, [L.crumb_you + ' '].concat(trail.map((c, i) => [i ? ' → ' : '', c[1] ? h('a', { href: c[1] }, [c[0]]) : c[0]])));
     const main = h('main', { id: 'main', class: 'wrap', tabindex: '-1' });
-    const en = LANG === 'en' ? '' : ' (English)';
-    const li = (t, href) => h('li', {}, h('a', { href }, [t + en]));
+    const li = (t, href) => h('li', {}, h('a', { href }, [t]));
     const foot = h('footer', {}, h('div', { class: 'wrap' }, [
       h('div', { class: 'cols3' }, [
         h('div', {}, [h('h4', {}, [L.f_about_h]), h('ul', {}, [li(L.nav_about, 'about.html'), li(L.nav_how, 'how.html')])]),
@@ -136,20 +136,22 @@
     return s('svg', { class: 'illus', viewBox: '0 0 600 126', role: 'img', 'aria-label': L.scale_ref }, kids);
   }
   function eyeDiagram() {
+    const E = L.eye || { cornea: 'Cornea', lens: 'Lens', retina: 'Retina (the photo shows this layer)', macula: 'Macula (sharp central vision)', nerve: 'Optic nerve', aria: 'Diagram of the eye showing the retina' };
     const t = (x, y, txt, anchor) => s('text', { x, y, 'font-size': 13, fill: '#1b1b1b', 'text-anchor': anchor || 'start' }, [txt]);
     const ln = (x1, y1, x2, y2) => s('line', { x1, y1, x2, y2, stroke: '#565c65', 'stroke-width': 1 });
-    return s('svg', { class: 'illus', viewBox: '0 0 560 230', role: 'img', 'aria-label': 'Diagram of the eye showing the retina' }, [
+    return s('svg', { class: 'illus', viewBox: '0 0 640 230', role: 'img', 'aria-label': E.aria }, [
       s('circle', { cx: 230, cy: 115, r: 82, fill: '#fff', stroke: '#12365a', 'stroke-width': 3 }),
       s('path', { d: 'M150 80Q124 115 150 150', fill: 'none', stroke: '#12365a', 'stroke-width': 5 }),
       s('ellipse', { cx: 172, cy: 115, rx: 9, ry: 22, fill: '#cfe3f5', stroke: '#12365a' }),
       s('path', { d: 'M286 55A82 82 0 0 1 286 175', fill: 'none', stroke: '#b50909', 'stroke-width': 6 }),
       s('circle', { cx: 300, cy: 115, r: 6, fill: '#fbc02d', stroke: '#1b1b1b' }),
       s('path', { d: 'M312 120L372 126', stroke: '#8a949e', 'stroke-width': 14 }),
-      ln(110, 40, 140, 82), t(20, 36, 'Cornea'), ln(172, 190, 172, 138), t(172, 208, 'Lens', 'middle'),
-      ln(318, 70, 292, 70), t(324, 66, 'Retina (the photo shows this layer)'), ln(318, 160, 302, 120), t(324, 176, 'Macula (sharp central vision)'), ln(372, 150, 360, 130), t(300, 208, 'Optic nerve')]);
+      ln(110, 40, 140, 82), t(20, 36, E.cornea), ln(172, 190, 172, 138), t(172, 208, E.lens, 'middle'),
+      ln(318, 70, 292, 70), t(324, 66, E.retina), ln(318, 160, 302, 120), t(324, 176, E.macula), ln(372, 150, 360, 130), t(300, 208, E.nerve)]);
   }
   function flowDiagram() {
-    const steps = [['1', 'Take a photo', 'of the retina'], ['2', 'Upload it', 'on this site'], ['3', 'AI checks it', 'two models'], ['4', 'Result', 'grade + heatmap'], ['5', 'Doctor', 'confirms']];
+    const F = L.flow || { aria: 'Five steps from photo to doctor review', steps: [['Take a photo', 'of the retina'], ['Upload it', 'on this site'], ['AI checks it', 'two models'], ['Result', 'grade + heatmap'], ['Doctor', 'confirms']] };
+    const steps = F.steps.map((st, i) => [String(i + 1), st[0], st[1]]);
     const kids = [];
     steps.forEach((st, i) => {
       const x = i * 152;
@@ -159,7 +161,7 @@
       kids.push(s('text', { x: x + 65, y: 80, 'text-anchor': 'middle', 'font-size': 12, fill: '#565c65' }, [st[2]]));
       if (i < 4) kids.push(s('path', { d: 'M' + (x + 134) + ' 52h14m-6-5l6 5-6 5', fill: 'none', stroke: '#12365a', 'stroke-width': 2 }));
     });
-    return s('svg', { class: 'illus', viewBox: '0 0 750 104', role: 'img', 'aria-label': 'Five steps from photo to doctor review' }, kids);
+    return s('svg', { class: 'illus', viewBox: '0 0 750 104', role: 'img', 'aria-label': F.aria }, kids);
   }
 
   // ---------- login ----------
@@ -406,7 +408,7 @@
     draw();
   }
 
-  // ---------- information pages (English) ----------
+  // ---------- information pages (English text here; Hindi and Marathi text is L.docs in i18n.js) ----------
   const DOCS = {
     about: ['About DrishtiScreen', 'About', [
       ['p', 'DrishtiScreen is a prototype tool that looks at a photo of the back of the eye (the retina) and estimates whether a person with diabetes may need to be referred to an eye specialist. It was built for Smart India Hackathon 2026, problem statement SIH26038: Explainable AI for Diabetic Retinopathy Screening in Rural India.', 'lead'],
@@ -426,7 +428,7 @@
     privacy: ['Privacy and data', 'Privacy & data', [
       ['p', 'This page explains what the prototype stores and who can see it. It describes the demonstration version of the tool.', 'lead'],
       ['h2', 'What is stored'], ['ul', ['Your account: email address and password. Passwords are handled by Supabase and are stored in hashed form.', 'For each screening you choose to save: optional patient ID, name and age; which eye; the severity grade and probabilities; whether the consent box was ticked; the time; and the ID of your account.']],
-      ['h2', 'What is not stored'], ['p', 'The retina photo is sent over an encrypted (HTTPS) connection to the screening server, which runs on Hugging Face Spaces when the site is live. The photo and the heatmap are processed in the server’s memory to produce the result and are not saved by DrishtiScreen. Hosting providers may keep ordinary technical logs. Nothing is stored in the record database unless you press “Save to record”.'],
+      ['h2', 'What is not stored'], ['p', 'The retina photo is sent over an encrypted (HTTPS) connection to the screening server, which runs on Render when the site is live. The photo and the heatmap are processed in the server’s memory to produce the result and are not saved by DrishtiScreen. Hosting providers may keep ordinary technical logs. Nothing is stored in the record database unless you press “Save to record”.'],
       ['h2', 'Where it is kept'], ['p', 'Saved results are kept in a Supabase database project in the South Asia (Mumbai) region.'],
       ['h2', 'Who can see it'], ['p', 'Other logged-in users cannot see your records: database rules (row-level security) limit each account to its own rows. People who administer the Supabase project can technically access the database.'],
       ['h2', 'Keeping and removing records'], ['p', 'There is no delete button in the app, because medical records should not be removed casually. To correct or remove data, contact the project team.'],
@@ -437,9 +439,7 @@
       ['h2', 'When to see a doctor straight away'], ['p', 'If a person has sudden loss of vision, eye pain, a curtain or shadow over their sight, or sudden new floaters or flashes of light, they need to see a doctor urgently. Do not wait for a screening result.']]]
   };
   function pageDoc() {
-    const d = DOCS[PAGE], crumb = { about: L.crumb_about, how: L.crumb_how, privacy: L.crumb_priv, disclaimer: L.crumb_disc }[PAGE], m = chrome([[crumb]], d[0]); softUser();
-    m.setAttribute('lang', 'en');
-    if (LANG !== 'en') m.append(h('div', { class: 'alert', lang: LANG }, [L.en_only]));
+    const d = (L.docs && L.docs[PAGE]) || DOCS[PAGE], crumb = { about: L.crumb_about, how: L.crumb_how, privacy: L.crumb_priv, disclaimer: L.crumb_disc }[PAGE], m = chrome([[crumb]], d[0]); softUser();
     m.append(h('h1', {}, [d[0]]));
     d[2].forEach((b) => {
       if (b[0] === 'h2') m.append(h('h2', { style: 'margin-top:22px' }, [b[1]]));
